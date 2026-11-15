@@ -1,26 +1,672 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ==========================================================================
+   DRINK HEALTHY — design tokens (Tailwind CSS v4)
+   Reasoning for every value lives in design.md.
+   Font variables (--font-young-serif, --font-figtree) are set on <html> by
+   next/font in layout.js, so they resolve here at :root.
+   ========================================================================== */
+
+@theme static {
+  /* ---------- Colour ----------
+     Clearing the default palette keeps the site on-brand: only the colours
+     below exist as utilities (bg-beet-600, text-ink, border-rind, ...). */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Beetroot (brand primary, from the logo icon) */
+  --color-beet-50: #fbf1f4;
+  --color-beet-100: #f6dee6;
+  --color-beet-200: #ebbbcb;
+  --color-beet-300: #da8ca8;
+  --color-beet-400: #c45c80;
+  --color-beet-500: #a62e58;
+  --color-beet-600: #8a1f45; /* BRAND */
+  --color-beet-700: #6f1838;
+  --color-beet-800: #531129;
+  --color-beet-900: #3b0c1d;
+  --color-beet-950: #26060f;
+
+  /* Leaf (logo leaf) */
+  --color-leaf-50: #f1f7ee;
+  --color-leaf-100: #deebd8;
+  --color-leaf-200: #bed7b3;
+  --color-leaf-300: #94bc86;
+  --color-leaf-400: #6a9e5b;
+  --color-leaf-500: #4c8a41;
+  --color-leaf-600: #3e7d3a;
+  --color-leaf-700: #2f602e;
+
+  /* Forest (logo wordmark green) */
+  --color-forest-700: #2a5e4a;
+  --color-forest-800: #1e4a3a;
+  --color-forest-900: #163a2d;
+
+  /* Surfaces and text */
+  --color-pith: #fbf6f4; /* page background (blush-white) */
+  --color-rind: #f4e8e5; /* cards, raised surfaces */
+  --color-ink: #14332a; /* text and headings */
+  --color-ink-soft: #4b6359; /* secondary text */
+
+  /* Single accent. Never put white text on it. */
+  --color-zest: #f2a23a;
+
+  /* Semantic */
+  --color-danger: #b3261e;
+
+  /* ---------- Typography ---------- */
+  --font-display: var(--font-young-serif), "Georgia", "Times New Roman", serif;
+  --font-body: var(--font-figtree), ui-sans-serif, system-ui, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Fluid type scale (mobile 375px to desktop 1440px) */
+  --text-display-xl: clamp(3.25rem, 1.8rem + 6.2vw, 7.5rem);
+  --text-display-xl--line-height: 0.95;
+  --text-display-xl--letter-spacing: -0.03em;
+
+  --text-display-lg: clamp(2.5rem, 1.5rem + 4.2vw, 5rem);
+  --text-display-lg--line-height: 1;
+  --text-display-lg--letter-spacing: -0.025em;
+
+  --text-h1: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
+  --text-h1--line-height: 1.05;
+  --text-h1--letter-spacing: -0.02em;
+
+  --text-h2: clamp(1.875rem, 1.45rem + 1.9vw, 3rem);
+  --text-h2--line-height: 1.1;
+  --text-h2--letter-spacing: -0.015em;
+
+  --text-h3: clamp(1.375rem, 1.2rem + 0.75vw, 1.75rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.01em;
+
+  --text-body-lg: 1.1875rem;
+  --text-body-lg--line-height: 1.6;
+
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.5;
+  --text-small--letter-spacing: 0.005em;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+  --text-caption--letter-spacing: 0.01em;
+
+  /* ---------- Shape ---------- */
+  --radius-field: 0.875rem; /* 14px inputs */
+  --radius-card: 1.375rem; /* 22px cards */
+  --radius-panel: 2rem; /* 32px large panels */
+
+  /* ---------- Elevation (beet-tinted, used sparingly) ---------- */
+  --shadow-soft: 0 1px 2px rgb(59 12 29 / 0.06),
+    0 12px 32px -12px rgb(59 12 29 / 0.22);
+  --shadow-float: 0 2px 4px rgb(59 12 29 / 0.08),
+    0 24px 48px -16px rgb(59 12 29 / 0.3);
+
+  /* ---------- Motion tokens ---------- */
+  --ease-pour: cubic-bezier(0.22, 1, 0.36, 1); /* fast start, long soft settle */
+  --ease-press: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 180ms;
+  --duration-base: 420ms;
+  --duration-slow: 800ms;
+  --duration-pour: 1400ms;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ==========================================================================
+   BASE
+   ========================================================================== */
 
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --gutter: 1rem;
+    color-scheme: light;
+  }
+  @media (min-width: 48rem) {
+    :root {
+      --gutter: 1.5rem;
+    }
+  }
+  @media (min-width: 80rem) {
+    :root {
+      --gutter: 2.5rem;
+    }
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem; /* clears the sticky header */
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-pith);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Display type: Young Serif has a single weight (400).
+     Never add font-bold to these, it would fake a bold. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--text-h1);
+    line-height: var(--text-h1--line-height);
+    letter-spacing: var(--text-h1--letter-spacing);
+  }
+  h2 {
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    letter-spacing: var(--text-h2--letter-spacing);
+  }
+  h3,
+  h4 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+    letter-spacing: var(--text-h3--letter-spacing);
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--color-beet-600);
+    color: var(--color-white);
+  }
+
+  /* Visible focus on every interactive element */
+  :focus-visible {
+    outline: 3px solid var(--color-beet-600);
+    outline-offset: 3px;
+  }
+  .on-dark :focus-visible,
+  .on-dark:focus-visible {
+    outline-color: var(--color-zest);
+  }
+
+  /* Skip link (first focusable element, see layout.js) */
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    padding: 0.75rem 1.25rem;
+    border-radius: 999px;
+    background: var(--color-ink);
+    color: var(--color-pith);
+    font-weight: 600;
+    transform: translateY(-200%);
+    transition: transform var(--duration-fast) var(--ease-press);
+  }
+  .skip-link:focus-visible {
+    transform: translateY(0);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ==========================================================================
+   LAYOUT UTILITIES
+   ========================================================================== */
+
+/* Page container: max 1280px with responsive gutters */
+@utility wrap {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Vertical rhythm between page sections */
+@utility section {
+  padding-block: clamp(5rem, 4rem + 6vw, 10rem);
+}
+
+/* Product image frame: fully rounded top, soft bottom (bottle shoulder) */
+@utility frame-arch {
+  border-radius: 999px 999px var(--radius-card) var(--radius-card);
+  overflow: hidden;
+}
+
+/* Prices: tabular numerals so columns line up */
+@utility price {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ==========================================================================
+   BUTTONS — the liquid-fill hover
+   Usage: <a class="btn btn-primary">Add to order</a>
+   Variants: btn-primary | btn-light (on beet/dark) | btn-ghost
+   ========================================================================== */
+
+@layer components {
+  .btn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding-inline: 1.5rem;
+    border-radius: 999px;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color var(--duration-base) var(--ease-pour),
+      transform var(--duration-fast) var(--ease-press);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn[aria-disabled="true"],
+  .btn:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* The liquid layer: sits below the button, rises on hover/focus */
+  .btn::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: -10%;
+    right: -10%;
+    bottom: 0;
+    height: 160%;
+    background: var(--btn-fill, var(--color-beet-950));
+    border-radius: 50% 50% 0 0 / 28% 28% 0 0; /* curved meniscus */
+    transform: translateY(101%);
+    transition:
+      transform var(--duration-slow) var(--ease-pour),
+      border-radius var(--duration-slow) var(--ease-pour);
+  }
+  .btn:focus-visible::before {
+    transform: translateY(0);
+    border-radius: 0;
+  }
+  @media (hover: hover) {
+    .btn:hover::before {
+      transform: translateY(0);
+      border-radius: 0;
+    }
+  }
+
+  .btn-primary {
+    background: var(--color-beet-600);
+    color: var(--color-white);
+    --btn-fill: var(--color-beet-950);
+  }
+
+  /* For beetroot or dark backgrounds (hero, events section) */
+  .btn-light {
+    background: var(--color-pith);
+    color: var(--color-beet-600);
+    --btn-fill: var(--color-beet-950);
+  }
+  .btn-light:focus-visible {
+    color: var(--color-white);
+  }
+  @media (hover: hover) {
+    .btn-light:hover {
+      color: var(--color-white);
+    }
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 1.5px currentColor;
+    --btn-fill: var(--color-ink);
+  }
+  .btn-ghost:focus-visible {
+    color: var(--color-pith);
+  }
+  @media (hover: hover) {
+    .btn-ghost:hover {
+      color: var(--color-pith);
+    }
+  }
+
+  /* Variants when placed on a dark/beet section (add class "on-dark" to it) */
+  .on-dark .btn-ghost {
+    color: var(--color-pith);
+    --btn-fill: var(--color-pith);
+  }
+  .on-dark .btn-ghost:focus-visible {
+    color: var(--color-ink);
+  }
+  .on-dark .btn-primary {
+    --btn-fill: var(--color-zest);
+  }
+  .on-dark .btn-primary:focus-visible {
+    color: var(--color-ink);
+  }
+  @media (hover: hover) {
+    .on-dark .btn-ghost:hover,
+    .on-dark .btn-primary:hover {
+      color: var(--color-ink);
+    }
+  }
+
+  /* ----- Form fields ----- */
+  .field {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-field);
+    border: 1.5px solid transparent;
+    background: var(--color-rind);
+    color: var(--color-ink);
+    font-size: 1rem; /* 16px minimum prevents iOS zoom */
+    transition: border-color var(--duration-fast) var(--ease-press);
+  }
+  .field::placeholder {
+    color: var(--color-ink-soft);
+  }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--color-beet-600);
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  /* ----- Tags ----- */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: var(--text-small);
+    font-weight: 600;
+    line-height: 1.3;
+    background: var(--color-beet-100);
+    color: var(--color-beet-700);
+  }
+  .tag-leaf {
+    background: var(--color-leaf-100);
+    color: var(--color-leaf-700);
+  }
+  .tag-zest {
+    background: var(--color-zest);
+    color: var(--color-ink);
+  }
+}
+
+/* ==========================================================================
+   MOTION — "the pour"
+   Rules: transform, opacity and clip-path only. Two scripted moments per page
+   (hero pour, level rise). Everything else responds to the user.
+   ========================================================================== */
+
+@keyframes pour-rise {
+  from {
+    transform: translateY(calc(100% + 3rem));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes pour-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes line-rise {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes level-rise {
+  from {
+    clip-path: inset(18% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes wave-drift {
+  to {
+    transform: translateX(160px);
+  }
+}
+
+/* Uses individual transform properties so the droplet's rotation is untouched */
+@keyframes drop-fly {
+  0% {
+    translate: 0 0;
+    scale: 1;
+    opacity: 1;
+  }
+  55% {
+    translate: calc(var(--dx, 0px) * 0.55) calc(var(--dy, 0px) * 0.55 - 2.5rem);
+    scale: 1.1;
+    opacity: 1;
+  }
+  100% {
+    translate: var(--dx, 0px) var(--dy, 0px);
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+
+@keyframes cart-bump {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+}
+
+/* Wavy mask shared by the pour surface and the wave edge */
+:root {
+  --wave-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V24C20 8 40 8 80 24s60 16 80 0V40Z' fill='black'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  /* ----- 1. THE POUR (homepage hero) ---------------------------------------
+     Markup:
+       <section class="relative overflow-hidden on-dark text-pith">
+         <div class="pour-liquid" aria-hidden="true"></div>
+         <div class="wrap relative z-10"> ...headline... </div>
+       </section>
+     The hero section MUST have overflow-hidden and position: relative. */
+  .pour-liquid {
+    position: absolute;
+    inset: 0;
+    background: var(--color-beet-600);
+    animation: pour-rise var(--duration-pour) var(--ease-pour) both;
+  }
+  .pour-liquid::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% - 1px);
+    height: 3rem;
+    background: inherit;
+    -webkit-mask-image: var(--wave-mask);
+    mask-image: var(--wave-mask);
+    -webkit-mask-size: 160px 100%;
+    mask-size: 160px 100%;
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+  }
+
+  /* Liquid layer with a wavy top edge, for JS-driven pours (hero showcase).
+     Animate its transform (translateY) from ~112% to 0 with motion.
+     The parent must be position: relative with overflow hidden. */
+  .liquid {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+  .liquid::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% - 1px);
+    height: 3rem;
+    background: inherit;
+    -webkit-mask-image: var(--wave-mask);
+    mask-image: var(--wave-mask);
+    -webkit-mask-size: 160px 100%;
+    mask-size: 160px 100%;
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+  }
+
+  /* Headline lines rise from masked rows.
+     <span class="line-mask"><span class="line-rise" style="--i:0">Fresh juice,</span></span>
+     --i = line index (stagger), --delay = start offset (default 700ms) */
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-block: 0.08em;
+    margin-block: -0.08em; /* keeps descenders from clipping */
+  }
+  .line-rise {
+    display: block;
+    animation: line-rise 1000ms var(--ease-pour) both;
+    animation-delay: calc(var(--delay, 700ms) + var(--i, 0) * 90ms);
+  }
+
+  /* Reveal an element bottom-to-top like a glass filling (hero bottle image) */
+  .pour-in {
+    animation: pour-in var(--duration-pour) var(--ease-pour) both;
+    animation-delay: var(--delay, 600ms);
+  }
+
+  /* ----- 2. LEVEL RISE (events section) ------------------------------------
+     Put on an absolutely positioned background layer inside the section:
+       <section class="relative on-dark">
+         <div class="absolute inset-0 bg-beet-950 scrub-level" aria-hidden="true"></div>
+         <div class="wrap relative"> ... </div>
+       </section>
+     Progressive enhancement: browsers without scroll-driven animations just
+     show the section normally. */
+  .scrub-level {
+    will-change: clip-path;
+  }
+  @supports (animation-timeline: view()) {
+    .scrub-level {
+      animation: level-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+
+  /* Optional drifting wave along the top edge of any section.
+     Set the section's background colour on --wave-color. */
+  .wave-edge {
+    position: relative;
+    overflow-x: clip; /* the drifting layer is wider than the page */
+  }
+  .wave-edge::before {
+    content: "";
+    position: absolute;
+    left: -320px;
+    right: 0;
+    bottom: calc(100% - 1px);
+    height: 2.5rem;
+    background: var(--wave-color, var(--color-beet-950));
+    -webkit-mask-image: var(--wave-mask);
+    mask-image: var(--wave-mask);
+    -webkit-mask-size: 160px 100%;
+    mask-size: 160px 100%;
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+    animation: wave-drift 14s linear infinite;
+  }
+
+  /* ----- 3. THE DROP (add to order) ----------------------------------------
+     Render <span class="droplet drop-fly" style="--dx:..px; --dy:..px"> at the
+     button position, remove it on animationend, then add .cart-bump to the
+     cart icon. */
+  .droplet {
+    position: fixed;
+    z-index: 90;
+    width: 0.875rem;
+    aspect-ratio: 1;
+    background: var(--color-beet-600);
+    border-radius: 50% 0 50% 50%;
+    rotate: 45deg;
+    pointer-events: none;
+  }
+  .drop-fly {
+    animation: drop-fly 700ms var(--ease-press) forwards;
+  }
+  .cart-bump {
+    animation: cart-bump 420ms var(--ease-pour);
+  }
+
+  /* ----- 4. PRODUCT LIFT (desktop hover only) ----------------------------- */
+  .lift {
+    transition: transform var(--duration-base) var(--ease-pour);
+  }
+  @media (hover: hover) {
+    .group:hover .lift,
+    .lift:hover {
+      transform: translateY(-6px);
+    }
+  }
+}
+
+/* ==========================================================================
+   REDUCED MOTION — everything jumps to its final state
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .scrub-level {
+    animation: none !important;
+  }
+  .wave-edge::before {
+    animation: none !important;
+  }
 }
