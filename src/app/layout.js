@@ -2,6 +2,7 @@ import "./globals.css";
 import { Young_Serif, Figtree, Courier_Prime, Caveat } from "next/font/google";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { Suspense } from "react";
 
 /* ---------------------------------------------------------------------------
    Fonts
@@ -95,11 +96,15 @@ export default function RootLayout({ children }) {
           Skip to content
         </a>
 
-        <SiteHeader />
+        <Suspense fallback={<div className="h-20" aria-hidden="true" />}>
+          <SiteHeader />
+        </Suspense>
 
         <main id="main">{children}</main>
 
-        <SiteFooter />
+        <Suspense fallback={null}>
+          <SiteFooter />
+        </Suspense>
       </body>
     </html>
   );
