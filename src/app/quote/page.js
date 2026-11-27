@@ -4,6 +4,7 @@ import { publicView } from "@/lib/events/workflow";
 import { isLive, mockAllowed, paymentsAvailable } from "@/lib/events/paystack";
 import QuoteExperience from "@/components/events-flow/QuoteExperience";
 import Link from "next/link";
+import { Suspense } from "react";
 
 export const metadata = {
   title: "Your event quote",
@@ -15,7 +16,7 @@ export const metadata = {
 /* /events/quote/[ref]/[token]
    The token in the address is the customer's key. Paystack sends the customer back
    to this exact address after paying, with ?reference=... added. */
-export default async function QuotePage({ params, searchParams }) {
+async function Quote({ params, searchParams }) {
   const { ref, token } = await params;
   const sp = await searchParams;
   const record = await getRequest(ref);
@@ -45,3 +46,15 @@ export default async function QuotePage({ params, searchParams }) {
     />
   );
 }
+
+const QuotePage = ()=>{
+return (
+    <main>
+      <Suspense fallback={<p>Loading events…</p>}>
+        <Quote />
+      </Suspense>
+    </main>
+  );
+}
+
+export default QuotePage;
