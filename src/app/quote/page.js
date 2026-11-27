@@ -50,7 +50,7 @@ async function Quote({ params, searchParams }) {
 const QuotePage = ()=>{
 return (
     <main>
-      <Suspense fallback={<p>Loading events…</p>}>
+      <Suspense fallback={<p>Loading quote…</p>}>
         <Quote />
       </Suspense>
     </main>
