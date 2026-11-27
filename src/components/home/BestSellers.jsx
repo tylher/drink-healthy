@@ -1,6 +1,8 @@
 "use client";
 
-import { BEST_SELLERS } from "@/data/bestsellers";
+import Image from "next/image";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   LazyMotion,
@@ -10,9 +12,7 @@ import {
   useInView,
   useReducedMotion,
 } from "motion/react";
-import Image from "next/image";
-import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { BEST_SELLERS } from "@/data/bestsellers";
 
 /* ---------------------------------------------------------------------------
    BEST SELLERS: a cinematic, one-juice-at-a-time carousel.
@@ -30,8 +30,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
      1.00s  description, ingredients and buttons rise in, one after another
      1.50s  highlighted words are underlined with a stroke in the juice colour
 
-   Controls: arrows, the chapter timeline, the keyboard (left/right) and swipe.
-   There is no auto-advance, so nothing moves unless the visitor asks it to.
+   CONTINUITY WITH THE HERO
+   The section opens on the juice the hero was showing (shared through
+   document.documentElement.dataset.heroProduct and the "hero:change" event) and its
+   background starts on that juice's `deep` colour, which is where the hero's scroll
+   exit ends. The first iris is therefore the same colour as the page, so it reads
+   as light blooming from the bottle instead of a new scene.
+
+   HANDOFF TO THE NEXT SECTION
+   Every time the juice changes this publishes its dark colour through
+   document.documentElement.dataset.juiceDeep and a "juice:change" window event.
+   "How ordering works" opens on that colour and fades it into the pale page.
+
+   AUTO-ADVANCE AND CONTROLS
+   The carousel moves on by itself every 8 seconds. It stops while the section is
+   off screen, while the pointer or keyboard focus is on it, while the browser tab
+   is hidden, and with reduced motion. The arrow buttons, the left/right keys and
+   swipe all work too, and any change restarts the 8 second count so it never jumps
+   straight after someone has chosen. A pause button is always shown, because
+   moving content must be stoppable.
 
    CART HOOK
    "Add to order" does not know about the cart yet. It does three things:
@@ -45,6 +62,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const EASE = [0.22, 1, 0.36, 1];
 const EASE_IN = [0.64, 0, 0.78, 0];
 const LOCK_MS = 1700; // ignore changes while a shot is playing
+const AUTOPLAY_MS = 8000; // time on each juice (the shot itself takes about 2.5s)
 const IMAGE_SIZES = "(min-width: 1024px) 50vw, 90vw";
 const ORIGIN_DESKTOP = "72% 52%"; // where the iris opens (the bottle)
 const ORIGIN_MOBILE = "50% 28%";
@@ -54,20 +72,14 @@ const pad = (n) => String(n).padStart(2, "0");
 /* A highlighted word: accent colour plus a stroke that draws underneath */
 function Mark({ children, color, delay }) {
   return (
-    <span
-      className="relative whitespace-nowrap font-semibold"
-      style={{ color }}
-    >
+    <span className="relative whitespace-nowrap font-semibold" style={{ color }}>
       {children}
       <m.span
         aria-hidden="true"
         className="absolute -bottom-[0.1em] left-0 h-[0.12em] w-full origin-left rounded-full"
         style={{ background: color }}
         initial={{ scaleX: 0 }}
-        animate={{
-          scaleX: 1,
-          transition: { duration: 0.8, ease: EASE, delay },
-        }}
+        animate={{ scaleX: 1, transition: { duration: 0.8, ease: EASE, delay } }}
         exit={{ opacity: 0, transition: { duration: 0.2 } }}
       />
     </span>
@@ -86,7 +98,7 @@ function rich(text, color, baseDelay) {
         </Mark>
       ) : (
         <span key={i}>{part}</span>
-      ),
+      )
     );
 }
 
@@ -105,18 +117,14 @@ function SplitTitle({ words, hl, accent }) {
         return (
           <span
             key={ci}
-            className="inline-block overflow-hidden pb-[0.18em] pt-[0.04em] align-bottom"
+            className="-mx-[0.03em] inline-block overflow-hidden px-[0.03em] pb-[0.18em] pt-[0.04em] align-bottom"
           >
             <m.span
               className="inline-block"
               initial={{ y: "112%" }}
               animate={{
                 y: 0,
-                transition: {
-                  duration: 0.95,
-                  ease: EASE,
-                  delay: 0.75 + i * 0.035,
-                },
+                transition: { duration: 0.95, ease: EASE, delay: 0.75 + i * 0.035 },
               }}
               exit={{
                 y: "-112%",
@@ -147,12 +155,23 @@ export default function BestSellers({ items = BEST_SELLERS }) {
   const dropId = useRef(0);
 
   const started = useInView(frameRef, { once: true, amount: 0.35 });
+  const visible = useInView(frameRef, { amount: 0.3 }); // true only while on screen
   const [index, setIndex] = useState(0);
   const [seq, setSeq] = useState(0);
   const [desktop, setDesktop] = useState(true);
   const [note, setNote] = useState("");
   const [drops, setDrops] = useState([]);
   const [added, setAdded] = useState(null);
+  const [playing, setPlaying] = useState(true); // auto-advance on or off
+  // Auto-advance pauses while a mouse is over the section or keyboard focus is inside it.
+  // Touch taps and mouse clicks on the buttons do not pause it.
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const hold = hovered || focused;
+  // Page colour before the first shot. It follows the juice shown in the hero, so the
+  // two sections meet on the same colour with no seam. Frozen once the first shot starts.
+  const [baseTone, setBaseTone] = useState(items[0].deep);
+  const startedRef = useRef(false);
 
   const count = items.length;
   const item = items[index];
@@ -168,31 +187,75 @@ export default function BestSellers({ items = BEST_SELLERS }) {
 
   useEffect(() => () => clearTimeout(addedTimer.current), []);
 
+  // Continuity with the hero: open on the same juice the hero was showing.
+  useEffect(() => {
+    startedRef.current = started;
+  }, [started]);
+
+  useEffect(() => {
+    const apply = (id) => {
+      if (startedRef.current) return;
+      const i = items.findIndex((x) => x.id === id);
+      if (i < 0) return;
+      indexRef.current = i;
+      setIndex(i);
+      setBaseTone(items[i].deep);
+    };
+    apply(document.documentElement.dataset.heroProduct);
+    const onHero = (e) => apply(e.detail.id);
+    window.addEventListener("hero:change", onHero);
+    return () => window.removeEventListener("hero:change", onHero);
+  }, [items]);
+
+  // Tell the next section which juice colour we are on, so it can pick up from there.
+  useEffect(() => {
+    const deep = items[index].deep;
+    document.documentElement.dataset.juiceDeep = deep;
+    document.documentElement.dataset.juiceId = items[index].id;
+    window.dispatchEvent(
+      new CustomEvent("juice:change", {
+        detail: { id: items[index].id, deep, accent: items[index].accent },
+      })
+    );
+  }, [index, items]);
+
   const goTo = useCallback(
-    (target) => {
+    (target, manual) => {
       const now = Date.now();
       if (target === indexRef.current || now < busyUntil.current) return;
       busyUntil.current = now + LOCK_MS;
       indexRef.current = target;
       setIndex(target);
       setSeq((s) => s + 1);
-      setNote(`Showing ${target + 1} of ${count}: ${items[target].name}`);
+      // Only announce changes a person made. Auto-advance stays silent.
+      if (manual) setNote(`Showing ${target + 1} of ${count}: ${items[target].name}`);
     },
-    [count, items],
+    [count, items]
   );
 
   const step = useCallback(
-    (by) => goTo((indexRef.current + by + count) % count),
-    [goTo, count],
+    (by, manual) => goTo((indexRef.current + by + count) % count, manual),
+    [goTo, count]
   );
+
+  // Auto-advance. Depending on `index` restarts the count after every change,
+  // including ones made with the buttons, keys or swipe.
+  const running = playing && !hold && visible && started && !reduce;
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      if (!document.hidden) step(1, false);
+    }, AUTOPLAY_MS);
+    return () => clearInterval(id);
+  }, [running, index, step]);
 
   const onKeyDown = (e) => {
     if (e.key === "ArrowRight") {
       e.preventDefault();
-      step(1);
+      step(1, true);
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
-      step(-1);
+      step(-1, true);
     }
   };
 
@@ -200,7 +263,16 @@ export default function BestSellers({ items = BEST_SELLERS }) {
     if (touchX.current == null) return;
     const dx = e.changedTouches[0].clientX - touchX.current;
     touchX.current = null;
-    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1, true);
+  };
+
+  // Size the name so the longest word always fits its column (vw), and never grows
+  // taller than the screen can hold (svh). Long names like "Watermelon" shrink; short
+  // ones like "Zing" stay big.
+  const longest = Math.max(...item.title.map((w) => w.length));
+  const titleVars = {
+    "--fs-m": `${Math.min(15, 130 / longest).toFixed(2)}vw`,
+    "--fs-d": `${Math.min(9, 60 / longest).toFixed(2)}vw`,
   };
 
   /* ---------- Add to order: droplet, cart bump, "cart:add" event ---------- */
@@ -217,14 +289,7 @@ export default function BestSellers({ items = BEST_SELLERS }) {
     if (!reduce) {
       setDrops((d) => [
         ...d,
-        {
-          id,
-          x: fromX - 7,
-          y: fromY - 7,
-          dx: toX - fromX,
-          dy: toY - fromY,
-          color: it.accent,
-        },
+        { id, x: fromX - 7, y: fromY - 7, dx: toX - fromX, dy: toY - fromY, color: it.accent },
       ]);
     }
     if (cartEl) {
@@ -242,7 +307,7 @@ export default function BestSellers({ items = BEST_SELLERS }) {
           price: it.priceValue,
           quantity: 1,
         },
-      }),
+      })
     );
 
     setAdded(it.id);
@@ -262,8 +327,13 @@ export default function BestSellers({ items = BEST_SELLERS }) {
           role="region"
           aria-roledescription="carousel"
           aria-label="Best sellers"
-          className="on-dark relative isolate overflow-hidden bg-[#0E0709] text-pith"
+          className="on-dark relative isolate overflow-hidden text-pith"
+          style={{ backgroundColor: baseTone }}
           onKeyDown={onKeyDown}
+          onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+          onPointerLeave={() => setHovered(false)}
+          onFocus={(e) => setFocused(e.target.matches?.(":focus-visible") ?? false)}
+          onBlur={() => setFocused(false)}
           onTouchStart={(e) => {
             touchX.current = e.touches[0].clientX;
           }}
@@ -271,7 +341,7 @@ export default function BestSellers({ items = BEST_SELLERS }) {
         >
           <div
             ref={frameRef}
-            className="relative grid min-h-[44rem] lg:h-svh [&>*]:col-start-1 [&>*]:row-start-1"
+            className="relative grid min-h-[44rem] lg:min-h-svh [&>*]:col-start-1 [&>*]:row-start-1"
           >
             {/* ---------- BACKGROUND: the iris ---------- */}
             <div className="absolute inset-0 isolate z-0" aria-hidden="true">
@@ -284,11 +354,7 @@ export default function BestSellers({ items = BEST_SELLERS }) {
                     initial={{ clipPath: reduce ? irisTo : irisFrom }}
                     animate={{ clipPath: irisTo }}
                     exit={{ opacity: 0.999, transition: { duration: 1.9 } }}
-                    transition={{
-                      duration: 1.3,
-                      delay: reduce ? 0 : 0.15,
-                      ease: EASE,
-                    }}
+                    transition={{ duration: 1.3, delay: reduce ? 0 : 0.15, ease: EASE }}
                   >
                     {/* the light behind the bottle, in the juice colour */}
                     <div
@@ -307,16 +373,13 @@ export default function BestSellers({ items = BEST_SELLERS }) {
               {started && (
                 <m.div
                   key={item.id}
-                  className="wrap relative z-20 grid min-h-[44rem] gap-6 pb-32 pt-20 lg:h-full lg:grid-cols-12 lg:items-stretch lg:pb-32 lg:pt-28"
+                  className="wrap relative z-20 grid min-h-[44rem] gap-6 pb-32 pt-20 lg:min-h-svh lg:grid-cols-12 lg:items-stretch lg:gap-8 lg:pb-32 lg:pt-28"
                 >
                   {/* Giant outlined index number behind the text */}
                   <m.span
                     aria-hidden="true"
                     className="pointer-events-none absolute left-[var(--gutter)] top-[6rem] select-none font-display text-[length:clamp(8rem,22vw,22rem)] leading-none lg:top-[7%]"
-                    style={{
-                      color: "transparent",
-                      WebkitTextStroke: `1.5px ${item.accent}`,
-                    }}
+                    style={{ color: "transparent", WebkitTextStroke: `1.5px ${item.accent}` }}
                     initial={{ opacity: 0, y: 40 }}
                     animate={{
                       opacity: 0.35,
@@ -329,7 +392,7 @@ export default function BestSellers({ items = BEST_SELLERS }) {
                   </m.span>
 
                   {/* IMAGE column (first on mobile) */}
-                  <div className="relative order-1 h-[46svh] lg:order-2 lg:col-span-6 lg:h-full">
+                  <div className="relative order-1 h-[46svh] min-w-0 lg:order-2 lg:col-span-5 lg:h-auto lg:min-h-[28rem]">
                     {/* viewfinder lens ring that draws itself */}
                     <svg
                       viewBox="0 0 100 100"
@@ -390,27 +453,19 @@ export default function BestSellers({ items = BEST_SELLERS }) {
                       animate={{
                         scaleX: [0, 1, 1],
                         opacity: [0, 1, 0],
-                        transition: {
-                          duration: 1.4,
-                          delay: 0.9,
-                          times: [0, 0.35, 1],
-                          ease: "easeOut",
-                        },
+                        transition: { duration: 1.4, delay: 0.9, times: [0, 0.35, 1], ease: "easeOut" },
                       }}
                     />
                   </div>
 
                   {/* TEXT column */}
-                  <div className="relative order-2 self-center lg:order-1 lg:col-span-6">
+                  <div className="relative order-2 min-w-0 self-center lg:order-1 lg:col-span-7">
                     <h3
                       aria-label={item.name}
-                      className="font-display text-[length:clamp(3.25rem,9vw,8.5rem)] leading-[0.9] tracking-[-0.03em]"
+                      className="font-display text-[length:clamp(2.75rem,var(--fs-m),5.5rem)] leading-[0.9] tracking-[-0.03em] lg:text-[length:clamp(3rem,min(var(--fs-d),14svh),8.5rem)]"
+                      style={titleVars}
                     >
-                      <SplitTitle
-                        words={item.title}
-                        hl={item.hl}
-                        accent={item.accent}
-                      />
+                      <SplitTitle words={item.title} hl={item.hl} accent={item.accent} />
                     </h3>
 
                     <m.div
@@ -418,32 +473,15 @@ export default function BestSellers({ items = BEST_SELLERS }) {
                       animate="in"
                       exit="out"
                       variants={{
-                        out: {
-                          transition: {
-                            staggerChildren: 0.04,
-                            staggerDirection: -1,
-                          },
-                        },
-                        in: {
-                          transition: {
-                            delayChildren: 1.0,
-                            staggerChildren: 0.13,
-                          },
-                        },
+                        out: { transition: { staggerChildren: 0.04, staggerDirection: -1 } },
+                        in: { transition: { delayChildren: 1.0, staggerChildren: 0.13 } },
                       }}
                     >
-                      <m.p
-                        variants={rise}
-                        className="mt-6 max-w-[36ch] text-body-lg"
-                      >
+                      <m.p variants={rise} className="mt-6 max-w-[36ch] text-body-lg">
                         {rich(item.description, item.accent, 1.5)}
                       </m.p>
 
-                      <m.ul
-                        variants={rise}
-                        className="mt-6 flex flex-wrap gap-2"
-                        aria-label="Ingredients"
-                      >
+                      <m.ul variants={rise} className="mt-6 flex flex-wrap gap-2" aria-label="Ingredients">
                         {item.ingredients.map((ing) => (
                           <li
                             key={ing}
@@ -505,11 +543,7 @@ export default function BestSellers({ items = BEST_SELLERS }) {
                   className="pointer-events-none absolute inset-x-0 top-0 z-[60] h-[6%] origin-top bg-[#0B0507] lg:h-[9%]"
                   initial={{ scaleY: 0 }}
                   animate={{ scaleY: [0, 1, 1, 0] }}
-                  transition={{
-                    duration: 1.7,
-                    times: [0, 0.2, 0.55, 1],
-                    ease: "easeInOut",
-                  }}
+                  transition={{ duration: 1.7, times: [0, 0.2, 0.55, 1], ease: "easeInOut" }}
                 />
                 <m.div
                   key={`bar-bottom-${seq}`}
@@ -517,20 +551,13 @@ export default function BestSellers({ items = BEST_SELLERS }) {
                   className="pointer-events-none absolute inset-x-0 bottom-0 z-[60] h-[6%] origin-bottom bg-[#0B0507] lg:h-[9%]"
                   initial={{ scaleY: 0 }}
                   animate={{ scaleY: [0, 1, 1, 0] }}
-                  transition={{
-                    duration: 1.7,
-                    times: [0, 0.2, 0.55, 1],
-                    ease: "easeInOut",
-                  }}
+                  transition={{ duration: 1.7, times: [0, 0.2, 0.55, 1], ease: "easeInOut" }}
                 />
               </>
             )}
 
             {/* ---------- VIEWFINDER FRAME + LABELS ---------- */}
-            <div
-              className="pointer-events-none absolute inset-0 z-30 hidden lg:block"
-              aria-hidden="true"
-            >
+            <div className="pointer-events-none absolute inset-0 z-30 hidden lg:block" aria-hidden="true">
               <span className="absolute left-5 top-5 size-6 border-l-2 border-t-2 border-pith/40" />
               <span className="absolute right-5 top-5 size-6 border-r-2 border-t-2 border-pith/40" />
               <span className="absolute bottom-5 left-5 size-6 border-b-2 border-l-2 border-pith/40" />
@@ -544,83 +571,41 @@ export default function BestSellers({ items = BEST_SELLERS }) {
               </p>
             </div>
 
-            {/* ---------- CONTROLS: chapter timeline + arrows ---------- */}
-            <div className="wrap absolute inset-x-0 bottom-8 z-30 flex items-end gap-6">
-              <nav aria-label="Choose a best seller" className="flex-1">
-                <ol className="flex gap-2 lg:gap-3">
-                  {items.map((it, i) => {
-                    const active = i === index;
-                    return (
-                      <li key={it.id} className="flex-1">
-                        <button
-                          type="button"
-                          onClick={() => goTo(i)}
-                          aria-current={active ? "true" : undefined}
-                          aria-label={`${i + 1} of ${count}: ${it.name}`}
-                          className="group block w-full py-2 text-left"
-                        >
-                          <span className="block h-[3px] w-full overflow-hidden rounded-full bg-pith/25">
-                            <span
-                              className="block h-full origin-left rounded-full"
-                              style={{
-                                background: it.accent,
-                                transform: active ? "scaleX(1)" : "scaleX(0)",
-                                transition:
-                                  "transform 1200ms cubic-bezier(0.22, 1, 0.36, 1)",
-                              }}
-                            />
-                          </span>
-                          <span
-                            className={`price mt-2 hidden text-small lg:block ${
-                              active ? "text-pith" : "text-pith/70"
-                            }`}
-                            aria-hidden="true"
-                          >
-                            {pad(i + 1)} {it.name}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </nav>
+            {/* ---------- CONTROLS: pause, previous, next ---------- */}
+            <div className="wrap absolute inset-x-0 bottom-8 z-30 flex items-end justify-end gap-6">
 
               <div className="flex gap-3">
                 <button
                   type="button"
-                  onClick={() => step(-1)}
+                  onClick={() => setPlaying((p) => !p)}
+                  aria-label={playing ? "Pause auto-advance" : "Play auto-advance"}
+                  className="btn btn-ghost size-14 px-0"
+                >
+                  <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
+                    {playing ? (
+                      <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+                    ) : (
+                      <path d="M8 5.5v13l11-6.5z" />
+                    )}
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => step(-1, true)}
                   aria-label="Previous best seller"
                   className="btn btn-ghost size-14 px-0"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="size-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M15 5l-7 7 7 7" />
                   </svg>
                 </button>
                 <button
                   type="button"
-                  onClick={() => step(1)}
+                  onClick={() => step(1, true)}
                   aria-label="Next best seller"
                   className="btn btn-ghost size-14 px-0"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="size-5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 5l7 7-7 7" />
                   </svg>
                 </button>
@@ -641,9 +626,7 @@ export default function BestSellers({ items = BEST_SELLERS }) {
                 "--dx": `${d.dx}px`,
                 "--dy": `${d.dy}px`,
               }}
-              onAnimationEnd={() =>
-                setDrops((all) => all.filter((x) => x.id !== d.id))
-              }
+              onAnimationEnd={() => setDrops((all) => all.filter((x) => x.id !== d.id))}
             />
           ))}
 
@@ -654,13 +637,7 @@ export default function BestSellers({ items = BEST_SELLERS }) {
           >
             {items.map((it) => (
               <div key={it.id} className="relative h-px w-px">
-                <Image
-                  src={it.image.src}
-                  alt=""
-                  fill
-                  sizes={IMAGE_SIZES}
-                  loading="eager"
-                />
+                <Image src={it.image.src} alt="" fill sizes={IMAGE_SIZES} loading="eager" />
               </div>
             ))}
           </div>

@@ -103,6 +103,56 @@ const GLYPHS = {
       <circle cx="26" cy="72" r="3" fill="#B5803F" />
     </>
   ),
+  grape: (
+    <>
+      <path d="M60 36c0-9 3-16 9-22" stroke="#5B3A1E" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <path d="M66 22c7-9 18-11 27-7-3 10-15 15-27 7z" fill="#3E7D3A" />
+      {[[46, 46], [60, 46], [74, 46], [39, 61], [53, 61], [67, 61], [81, 61], [46, 76], [60, 76], [74, 76], [53, 91], [67, 91], [60, 105]].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="9.5" fill="#6B2F7A" />
+      ))}
+      {[[44, 43], [58, 43], [72, 43], [37, 58], [51, 58], [65, 58], [79, 58], [44, 73], [58, 73], [72, 73], [51, 88], [65, 88], [58, 102]].map(([x, y], i) => (
+        <circle key={`h${i}`} cx={x} cy={y} r="2.6" fill="#B58AC0" opacity=".8" />
+      ))}
+    </>
+  ),
+  lime: slice("#3E7D3A", "#B9E07A", "#EAF6C8"),
+  pineapple: (
+    <>
+      <path d="M60 36c-6-10-4-20 2-28 4 8 6 18 2 28z" fill="#3E7D3A" />
+      <path d="M54 38c-10-6-14-14-12-24 10 4 14 14 12 24z" fill="#4C8A41" />
+      <path d="M66 38c10-6 14-14 12-24-10 4-14 14-12 24z" fill="#6A9E5B" />
+      <ellipse cx="60" cy="78" rx="30" ry="40" fill="#F2B632" />
+      <path
+        d="M42 56l36 42M78 56L42 98M36 70l30 34M84 70L54 104M54 48l30 34M66 48L36 82"
+        stroke="#C98A12"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        fill="none"
+        opacity=".7"
+      />
+    </>
+  ),
+  watermelon: (
+    <>
+      <path d="M8 44a52 52 0 0 0 104 0z" fill="#3E7D3A" />
+      <path d="M16 44a44 44 0 0 0 88 0z" fill="#F4F0D0" />
+      <path d="M21 44a39 39 0 0 0 78 0z" fill="#E8546B" />
+      <ellipse cx="44" cy="62" rx="3" ry="5" fill="#2A1014" transform="rotate(-20 44 62)" />
+      <ellipse cx="62" cy="72" rx="3" ry="5" fill="#2A1014" />
+      <ellipse cx="80" cy="62" rx="3" ry="5" fill="#2A1014" transform="rotate(20 80 62)" />
+      <ellipse cx="60" cy="54" rx="3" ry="5" fill="#2A1014" />
+    </>
+  ),
+  mint: (
+    <>
+      <path d="M60 108V44" stroke="#2F602E" strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M60 52c-20-2-30-14-28-26 16 0 28 10 28 26z" fill="#4C8A41" />
+      <path d="M60 52c20-2 30-14 28-26-16 0-28 10-28 26z" fill="#6A9E5B" />
+      <path d="M60 80c-20 0-32-10-32-22 18-2 32 6 32 22z" fill="#3E7D3A" />
+      <path d="M60 80c20 0 32-10 32-22-18-2-32 6-32 22z" fill="#4C8A41" />
+      <path d="M60 44c-5-8-4-16 0-22 4 6 5 14 0 22z" fill="#6A9E5B" />
+    </>
+  ),
   lemon: slice("#E9B824", "#F7DE6B", "#FFF3B8"),
   orange: slice("#E8761A", "#F7A44A", "#FFD9A6"),
   cucumber: (

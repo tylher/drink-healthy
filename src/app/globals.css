@@ -60,6 +60,10 @@
   --font-body: var(--font-figtree), ui-sans-serif, system-ui, "Segoe UI",
     Roboto, "Helvetica Neue", Arial, sans-serif;
 
+  /* Receipt (ingredients section only): typewriter text and handwritten notes */
+  --font-mono: var(--font-courier-prime), "Courier New", ui-monospace, monospace;
+  --font-hand: var(--font-caveat), "Segoe Script", "Bradley Hand", cursive;
+
   /* Fluid type scale (mobile 375px to desktop 1440px) */
   --text-display-xl: clamp(3.25rem, 1.8rem + 6.2vw, 7.5rem);
   --text-display-xl--line-height: 0.95;
