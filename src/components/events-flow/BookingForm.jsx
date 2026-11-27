@@ -105,6 +105,9 @@ export default function BookingForm({ initialOccasion = "" }) {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [ready, setReady] = useState(false);
+  const [minDate, setMinDate] = useState("");
+  const [maxDate, setMaxDate] = useState("");
+
 
   /* ----- restore a saved draft, or preselect the occasion from the link ----- */
   useEffect(() => {
@@ -198,8 +201,11 @@ export default function BookingForm({ initialOccasion = "" }) {
     }
   };
 
-  const minDate = todayLagos(1);
-  const maxDate = todayLagos(730);
+
+useEffect(() => {
+  setMinDate(todayLagos(1));
+  setMaxDate(todayLagos(730)) // use the same offset your current line uses
+}, []);  
   const e = visible;
 
   return (
@@ -276,7 +282,7 @@ export default function BookingForm({ initialOccasion = "" }) {
                     <div className="mt-6 space-y-6">
                       <div className="grid gap-6 sm:grid-cols-2">
                         <Field id="bf-date" label="Event date" error={e("date")} hint="Choose a date from tomorrow onwards.">
-                          <input id="bf-date" type="date" className="field" min={minDate} max={maxDate} value={data.date} onChange={(ev) => set({ date: ev.target.value })} aria-invalid={!!e("date")} aria-describedby={e("date") ? "bf-date-err" : "bf-date-hint"} />
+                          <input id="bf-date" type="date" className="field" min={minDate||undefined} max={maxDate||undefined} value={data.date} onChange={(ev) => set({ date: ev.target.value })} aria-invalid={!!e("date")} aria-describedby={e("date") ? "bf-date-err" : "bf-date-hint"} />
                         </Field>
                         <div>
                           <p id="bf-time-label" className="text-small font-semibold">Roughly what time?</p>
