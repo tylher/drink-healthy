@@ -8,14 +8,10 @@ import { Suspense } from "react";
 
 export const metadata = {
   title: "Your event quote",
-  robots: { index: false, follow: false }, // private link: never in search results
-  referrer: "no-referrer", // the secret in the address must not leak to other sites
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
 };
-// export const dynamic = "force-dynamic"; // always show the latest status
 
-/* /events/quote/[ref]/[token]
-   The token in the address is the customer's key. Paystack sends the customer back
-   to this exact address after paying, with ?reference=... added. */
 async function Quote({ params, searchParams }) {
   const { ref, token } = await params;
   const sp = await searchParams;
@@ -41,20 +37,24 @@ async function Quote({ params, searchParams }) {
       token={token}
       initial={publicView(record)}
       payments={{ available: paymentsAvailable(), mock: !isLive() && mockAllowed() }}
-      returnReference={typeof sp?.reference === "string" ? sp.reference : typeof sp?.trxref === "string" ? sp.trxref : ""}
+      returnReference={
+        typeof sp?.reference === "string"
+          ? sp.reference
+          : typeof sp?.trxref === "string"
+            ? sp.trxref
+            : ""
+      }
       sent={sp?.sent === "1"}
     />
   );
 }
 
-const QuotePage = ()=>{
-return (
+export default function QuotePage({ params, searchParams }) {
+  return (
     <main>
       <Suspense fallback={<p>Loading quote…</p>}>
-        <Quote />
+        <Quote params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
-
-export default QuotePage;

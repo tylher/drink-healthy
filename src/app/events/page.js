@@ -10,12 +10,16 @@ export const metadata = {
     "Weddings, birthdays, office parties and more. Tell us about your event, get a quote, confirm with a deposit and we deliver fresh juice to your venue in Lagos.",
 };
 
+async function BookingFormWithOccasion({ searchParams }) {
+  const sp = await searchParams;
+  const occasion = typeof sp?.occasion === "string" ? sp.occasion : "";
+  return <BookingForm initialOccasion={occasion} />;
+}
+
 /* The events page: introduction, the booking request form, how it works, FAQ.
    /events?occasion=Wedding preselects the occasion (the homepage events section
    links here that way). */
-  async function Events({ searchParams }) {
-  const sp = await searchParams;
-  const occasion = typeof sp?.occasion === "string" ? sp.occasion : "";
+  async function EventsPage({ searchParams }) {
 
   return (
     <>
@@ -30,7 +34,9 @@ export const metadata = {
             It takes a few minutes. Sending a request books nothing and costs nothing.
           </p>
           <div className="mt-12">
-            <BookingForm initialOccasion={occasion} />
+             <Suspense fallback={<BookingForm initialOccasion="" />}>
+              <BookingFormWithOccasion searchParams={searchParams} />
+            </Suspense>
           </div>
         </div>
       </section>
@@ -65,16 +71,6 @@ export const metadata = {
         </div>
       </section>
     </>
-  );
-}
-
- const EventsPage=()=>{
-  return (
-    <main>
-      <Suspense fallback={<p>Loading events…</p>}>
-        <Events />
-      </Suspense>
-    </main>
   );
 }
 
