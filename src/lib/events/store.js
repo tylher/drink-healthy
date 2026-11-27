@@ -17,7 +17,7 @@ let chain = Promise.resolve();
 
 async function read() {
   try {
-    return JSON.parse(await fs.readFile(FILE, "utf8"));
+    return JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ FILE, "utf8"));
   } catch {
     return { requests: {} };
   }

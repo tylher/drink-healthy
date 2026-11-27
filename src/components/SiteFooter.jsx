@@ -39,7 +39,11 @@ export default function SiteFooter() {
   const reduce = useReducedMotion();
   const ref = useRef(null);
   const [accent, setAccent] = useState(BEST_SELLERS[0].accent);
-  const [year] = useState(() => new Date().getFullYear());
+  const [year, setYear] = useState(2026); // fallback so there's no layout shift
+
+useEffect(() => {
+  setYear(new Date().getFullYear());
+}, []);
 
   // pick up the colour of the juice last looked at
   useEffect(() => {
