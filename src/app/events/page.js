@@ -2,6 +2,7 @@ import EventsHero from "@/components/events-flow/EventsHero";
 import BookingForm from "@/components/events-flow/BookingForm";
 import Faq from "@/components/events-flow/Faq";
 import { STEPS } from "@/data/events";
+import { Suspense } from "react";
 
 export const metadata = {
   title: "Book us for your event",
@@ -12,7 +13,7 @@ export const metadata = {
 /* The events page: introduction, the booking request form, how it works, FAQ.
    /events?occasion=Wedding preselects the occasion (the homepage events section
    links here that way). */
-export default async function EventsPage({ searchParams }) {
+  async function Events({ searchParams }) {
   const sp = await searchParams;
   const occasion = typeof sp?.occasion === "string" ? sp.occasion : "";
 
@@ -66,3 +67,15 @@ export default async function EventsPage({ searchParams }) {
     </>
   );
 }
+
+ const EventsPage=()=>{
+  return (
+    <main>
+      <Suspense fallback={<p>Loading events…</p>}>
+        <Events />
+      </Suspense>
+    </main>
+  );
+}
+
+export default EventsPage;
